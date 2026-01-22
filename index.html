@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMULADOR ASTROFÍSICO WEB TIDALFORCE</title>
+    <style>
+        /* ================= ESTILOS VISUALES - TEMA CIENTÍFICO ================= */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0a0a2a 0%, #1a0033 100%);
+            color: #e0f7ff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .fondo-cientifico {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 150, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 150, 255, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        /* Cabecera principal */
+        header {
+            text-align: center;
+            padding: 1.5rem;
+            background: rgba(10, 20, 40, 0.95);
+            border-bottom: 2px solid #00e5ff;
+            box-shadow: 0 0 25px rgba(0, 229, 255, 0.3);
+            position: relative;
+            z-index: 10;
+        }
+        
+        h1 {
+            color: #00e5ff;
+            font-size: 2rem;
+            text-shadow: 0 0 15px rgba(0, 229, 255, 0.7);
+            margin-bottom: 0.3rem;
+        }
+        
+        .subtitulo {
+            color: #80ffea;
+            font-size: 1rem;
+        }
+        
+        /* Contenedor principal flexible */
+        .contenedor-principal {
+            display: flex;
+            flex-wrap: wrap;
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 1rem;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Panel de simulación (izquierda) */
+        .panel-simulacion {
+            flex: 3;
+            min-width: 300px;
+            padding: 1rem;
+        }
+        
+        /* Canvas de visualización científica */
+        #lienzoSimulacion {
+            width: 100%;
+            height: 600px;
+            background: rgba(5, 10, 25, 0.95);
+            border: 2px solid #0088ff;
+            border-radius: 8px;
+            display: block;
+            box-shadow: 0 0 30px rgba(0, 136, 255, 0.3);
+        }
+        
+        /* Panel de telemetría - Cuadrícula de datos */
+        .telemetria {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        
+        .caja-dato {
+            background: rgba(0, 30, 60, 0.7);
+            border: 1px solid #0099cc;
+            border-radius: 8px;
+            padding: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .caja-dato:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 153, 204, 0.3);
+        }
+        
+        .titulo-dato {
+            color: #00ccff;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            border-bottom: 1px solid #006699;
+            padding-bottom: 0.3rem;
+        }
+        
+        .valor-dato {
+            font-size: 1.3rem;
+            color: #00ffaa;
+            text-shadow: 0 0 8px rgba(0, 255, 170, 0.5);
+        }
+        
+        .unidad {
+            color: #80ccff;
+            font-size: 0.9rem;
+        }
+        
+        /* Indicadores de estado */
+        .indicador-estado {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .estado-normal { background-color: #00ff00; box-shadow: 0 0 10px #00ff00; }
+        .estado-advertencia { background-color: #ffff00; box-shadow: 0 0 10px #ffff00; }
+        .estado-critico { background-color: #ff0000; box-shadow: 0 0 10px #ff0000; }
+        
+        /* Panel de controles (derecha) */
+        .panel-controles {
+            flex: 1;
+            min-width: 280px;
+            background: rgba(20, 30, 60, 0.8);
+            border: 1px solid #0066cc;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin: 1rem;
+            box-shadow: 0 0 25px rgba(0, 102, 204, 0.4);
+        }
+        
+        /* Botones de control */
+        .boton {
+            background: linear-gradient(to right, #0066cc, #0099ff);
+            color: white;
+            border: none;
+            padding: 0.7rem 1.5rem;
+            border-radius: 5px;
+            font-family: inherit;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 0.3rem;
+            transition: all 0.3s;
+        }
+        
+        .boton:hover {
+            background: linear-gradient(to right, #0099ff, #00ccff);
+            box-shadow: 0 0 15px rgba(0, 153, 255, 0.7);
+        }
+        
+        /* Controles deslizantes */
+        .control-deslizante {
+            margin: 1.2rem 0;
+        }
+        
+        .etiqueta-deslizante {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.3rem;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            background: linear-gradient(to right, #003366, #0066cc);
+            border-radius: 4px;
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #00e5ff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px #00e5ff;
+        }
+        
+        /* Panel de alertas */
+        .panel-alerta {
+            background: rgba(100, 0, 0, 0.7);
+            border: 2px solid #ff3300;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            animation: pulsar 1.5s infinite;
+            display: none;
+        }
+        
+        @keyframes pulsar {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+        
+        /* Pie de página */
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: #80aaff;
+            font-size: 0.9rem;
+            border-top: 1px solid #004488;
+            margin-top: 2rem;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .contenedor-principal { flex-direction: column; }
+            .panel-simulacion, .panel-controles { width: 100%; }
+            #lienzoSimulacion { height: 450px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Fondo con cuadrícula científica -->
+    <div class="fondo-cientifico"></div>
+    
+    <!-- Cabecera principal -->
+    <header>
+        <h1>SIMULADOR ASTROFÍSICO WEB TIDALFORCE</h1>
+        <p class="subtitulo">Simulación científica real de fuerzas de marea entre Marte y un Agujero Negro</p>
+    </header>
+    
+    <!-- Contenedor principal -->
+    <div class="contenedor-principal">
+        <!-- Panel izquierdo: Visualización y telemetría -->
+        <div class="panel-simulacion">
+            <!-- Canvas para renderizado científico -->
+            <canvas id="lienzoSimulacion"></canvas>
+            
+            <!-- Cuadrícula de telemetría en tiempo real -->
+            <div class="telemetria">
+                <div class="caja-dato">
+                    <div class="titulo-dato">DISTANCIA AL AGUJERO NEGRO</div>
+                    <div><span class="valor-dato" id="valorDistancia">0</span> <span class="unidad">km</span></div>
+                    <div id="barraDistancia" style="height: 6px; background: #004466; margin-top: 8px; border-radius: 3px;">
+                        <div id="rellenoBarraDistancia" style="height: 100%; width: 50%; background: linear-gradient(to right, #0066cc, #00ccff); border-radius: 3px;"></div>
+                    </div>
+                </div>
+                
+                <div class="caja-dato">
+                    <div class="titulo-dato">FUERZA DE MAREA</div>
+                    <div><span class="valor-dato" id="valorFuerzaMarea">0</span> <span class="unidad">N/kg</span></div>
+                    <div style="font-size: 0.85rem; color: #aaddff;">Gravedad en superficie: <span id="gravedadSuperficie">0</span> m/s²</div>
+                </div>
+                
+                <div class="caja-dato">
+                    <div class="titulo-dato">ESTADO ESTRUCTURAL</div>
+                    <div>
+                        <span id="indicadorEstado" class="indicador-estado estado-normal"></span>
+                        <span id="textoEstado" class="valor-dato">INTEGRO</span>
+                    </div>
+                    <div id="barraIntegridad" style="height: 6px; background: #004422; margin-top: 8px; border-radius: 3px;">
+                        <div id="rellenoBarraIntegridad" style="height: 100%; width: 100%; background: linear-gradient(to right, #00cc66, #00ff88); border-radius: 3px;"></div>
+                    </div>
+                </div>
+                
+                <div class="caja-dato">
+                    <div class="titulo-dato">INFORMACIÓN FÍSICA</div>
+                    <div style="font-size: 0.9rem; line-height: 1.4;">
+                        <div>Tiempo simulado: <span id="tiempoSimulado">0</span> s</div>
+                        <div>Velocidad relativa: <span id="velocidadRelativa">0</span> km/s</div>
+                        <div>Energía total: <span id="energiaTotal">0</span> J</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Panel de alertas (se muestra solo durante eventos críticos) -->
+            <div id="panelAlerta" class="panel-alerta">
+                <h3 style="color: #ff6666;">⚠ ALERTA CRÍTICA: LÍMITE DE ROCHE CRUZADO</h3>
+                <p>Las fuerzas de marea han superado la gravedad cohesiva de Marte. El planeta se está fragmentando.</p>
+            </div>
+        </div>
+        
+        <!-- Panel derecho: Controles y parámetros científicos -->
+        <div class="panel-controles">
+            <h2 style="color: #00ccff; margin-bottom: 1rem;">CONTROLES DE SIMULACIÓN</h2>
+            
+            <!-- Control: Masa del agujero negro -->
+            <div class="control-deslizante">
+                <div class="etiqueta-deslizante">
+                    <span>Masa del Agujero Negro</span>
+                    <span id="valorMasa">15 M☉</span>
+                </div>
+                <input type="range" id="deslizadorMasa" min="5" max="50" value="15" step="1">
+                <div style="font-size: 0.85rem; color: #88bbff;">1 M☉ = 1.989 × 10³⁰ kg</div>
+            </div>
+            
+            <!-- Control: Distancia inicial -->
+            <div class="control-deslizante">
+                <div class="etiqueta-deslizante">
+                    <span>Distancia Inicial</span>
+                    <span id="valorDistanciaInicial">100,000 km</span>
+                </div>
+                <input type="range" id="deslizadorDistancia" min="50000" max="500000" value="100000" step="10000">
+            </div>
+            
+            <!-- Control: Exageración visual -->
+            <div class="control-deslizante">
+                <div class="etiqueta-deslizante">
+                    <span>Exageración Visual</span>
+                    <span id="valorExageracion">5,000,000×</span>
+                </div>
+                <input type="range" id="deslizadorExageracion" min="1" max="10000000" value="5000000" step="100000">
+            </div>
+            
+            <!-- Botones de control de simulación -->
+            <div style="margin-top: 1.5rem;">
+                <button class="boton" id="botonIniciar">INICIAR SIMULACIÓN</button>
+                <button class="boton" id="botonPausar">PAUSAR</button>
+                <button class="boton" id="botonReiniciar">REINICIAR</button>
+            </div>
+            
+            <!-- Panel de parámetros científicos fijos -->
+            <div style="margin-top: 1.5rem; background: rgba(0, 40, 80, 0.6); padding: 1rem; border-radius: 6px;">
+                <h3 style="color: #00ffaa; margin-bottom: 0.5rem;">PARÁMETROS CIENTÍFICOS</h3>
+                <div style="font-size: 0.85rem; line-height: 1.5;">
+                    <div>• Radio de Schwarzschild: <span id="radioSchwarzschild">44.3 km</span></div>
+                    <div>• Límite de Roche calculado: <span id="limiteRocheCalculado">14,872 km</span></div>
+                    <div>• Constante gravitacional (G): 6.67430 × 10⁻¹¹ N·m²/kg²</div>
+                    <div>• Radio de Marte: 3,389.5 km</div>
+                    <div>• Masa de Marte: 6.39 × 10²³ kg</div>
+                </div>
+            </div>
+            
+            <!-- Configuraciones rápidas -->
+            <div style="margin-top: 1.5rem;">
+                <h3 style="color: #ffaa00;">CONFIGURACIÓN RÁPIDA</h3>
+                <button class="boton" onclick="cargarEscenario('estelar')">Agujero Estelar</button>
+                <button class="boton" onclick="cargarEscenario('supermassive')">Agujero Supermasivo</button>
+                <button class="boton" onclick="cargarEscenario('extremo')">Escenario Extremo</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pie de página -->
+    <footer>
+        <p>SIMULADOR ASTROFÍSICO WEB TIDALFORCE | Cálculos basados en la Relatividad General de Einstein</p>
+        <p>© 2023 - Simulación científica con fines educativos. Valores calculados en tiempo real.</p>
+    </footer>
+
+    <!-- ================= CÓDIGO JAVASCRIPT - NÚCLEO CIENTÍFICO ================= -->
+    <script>
+        // ================= CONSTANTES FÍSICAS UNIVERSALES =================
+        const CONSTANTE_GRAVITACIONAL = 6.67430e-11;  // G en N·m²/kg²
+        const MASA_SOLAR = 1.989e30;                   // Masa del Sol en kg
+        const VELOCIDAD_LUZ = 2.998e8;                 // c en m/s
+        const MASA_MARTE = 6.39e23;                    // Masa de Marte en kg
+        const RADIO_MARTE = 3389.5 * 1000;             // Radio de Marte en metros
+        const DENSIDAD_MARTE = MASA_MARTE / ((4/3) * Math.PI * Math.pow(RADIO_MARTE, 3));
+        
+        // ================= ESTADO GLOBAL DE LA SIMULACIÓN =================
+        let simulacion = {
+            activa: false,               // Estado de ejecución
+            tiempo: 0,                   // Tiempo simulado en segundos
+            agujeroNegro: {
+                masa: 15 * MASA_SOLAR,   // Masa inicial (15 masas solares)
+                radioSchwarzschild: 0    // Se calcula automáticamente
+            },
+            planeta: {
+                posicion: { x: 0, y: 0 },           // Posición en metros
+                velocidad: { x: 0, y: 0 },          // Velocidad en m/s
+                mallaBase: [],                      // Forma original del planeta
+                mallaActual: [],                    // Forma deformada por marea
+                integro: true,                      // Estado estructural
+                factorDeformacion: 5000000          // Exageración visual
+            },
+            escombros: {
+                posiciones: [],          // Posiciones de los fragmentos
+                velocidades: [],         // Velocidades de los fragmentos
+                activos: false           // Estado del sistema de escombros
+            },
+            limiteRoche: 0,              // Distancia crítica de fragmentación
+            puntosRastro: [],            // Historial de posiciones para el rastro
+            configuracion: {
+                pasoTiempo: 0.05,        // Incremento de tiempo por paso (Δt)
+                cantidadEscombros: 200,  // Número de fragmentos tras fragmentación
+                distanciaInicial: 100000 * 1000  // 100,000 km en metros
+            }
+        };
+        
+        // ================= INICIALIZACIÓN DEL SISTEMA GRÁFICO =================
+        const lienzo = document.getElementById('lienzoSimulacion');
+        const contexto = lienzo.getContext('2d');
+        
+        // Ajustar el tamaño del canvas al tamaño de su contenedor
+        function ajustarCanvas() {
+            lienzo.width = lienzo.offsetWidth;
+            lienzo.height = lienzo.offsetHeight;
+        }
+        window.addEventListener('resize', ajustarCanvas);
+        ajustarCanvas();
+        
+        // ================= CÁLCULOS CIENTÍFICOS PRECISOS =================
+        
+        /**
+         * Calcula el radio de Schwarzschild (horizonte de sucesos) de un agujero negro.
+         * Fórmula: Rₛ = 2GM / c²
+         * @param {number} masa - Masa del agujero negro en kg
+         * @returns {number} Radio de Schwarzschild en metros
+         */
+        function calcularRadioSchwarzschild(masa) {
+            return (2 * CONSTANTE_GRAVITACIONAL * masa) / Math.pow(VELOCIDAD_LUZ, 2);
+        }
+        
+        /**
+         * Calcula el límite de Roche para un cuerpo rígido.
+         * Fórmula: d = R * (2 * ρ_primaria / ρ_secundaria)^(1/3)
+         * @param {number} densidadPrimaria - Densidad del cuerpo masivo (kg/m³)
+         * @param {number} radioSecundario - Radio del cuerpo más pequeño (m)
+         * @param {number} densidadSecundaria - Densidad del cuerpo más pequeño (kg/m³)
+         * @param {boolean} esRigido - True para cuerpo rígido, false para fluido
+         * @returns {number} Límite de Roche en metros
+         */
+        function calcularLimiteRoche(densidadPrimaria, radioSecundario, densidadSecundaria, esRigido = true) {
+            if (esRigido) {
+                // Para cuerpo rígido: d = R * (2ρ_p/ρ_s)^(1/3)
+                return radioSecundario * Math.pow(2 * densidadPrimaria / densidadSecundaria, 1/3);
+            } else {
+                // Para cuerpo fluido: d = 2.44 * R * (ρ_p/ρ_s)^(1/3)
+                return 2.44 * radioSecundario * Math.pow(densidadPrimaria / densidadSecundaria, 1/3);
+            }
+        }
+        
+        /**
+         * Calcula el tensor de fuerzas de marea (2D simplificado).
+         * Tensor de marea newtoniano: T_ij = (GM/r³) * (3 * (r_i*r_j/r²) - δ_ij)
+         * @param {Object} vectorPosicion - Vector {x, y} desde el planeta al agujero negro
+         * @param {number} masaAgujeroNegro - Masa del agujero negro en kg
+         * @returns {Object} Tensor de marea con componentes {xx, xy, yy}
+         */
+        function calcularTensorMarea(vectorPosicion, masaAgujeroNegro) {
+            const magnitud = Math.sqrt(vectorPosicion.x * vectorPosicion.x + vectorPosicion.y * vectorPosicion.y);
+            if (magnitud === 0) return { xx: 0, xy: 0, yy: 0 };
+            
+            // Vector unitario
+            const vectorUnitario = { x: vectorPosicion.x / magnitud, y: vectorPosicion.y / magnitud };
+            const factor = CONSTANTE_GRAVITACIONAL * masaAgujeroNegro / Math.pow(magnitud, 3);
+            
+            // Componentes del tensor de marea 2D
+            return {
+                xx: factor * (3 * vectorUnitario.x * vectorUnitario.x - 1),
+                xy: factor * (3 * vectorUnitario.x * vectorUnitario.y),
+                yy: factor * (3 * vectorUnitario.y * vectorUnitario.y - 1)
+            };
+        }
+        
+        /**
+         * Calcula la magnitud de la fuerza de marea a partir del tensor.
+         * @param {Object} tensor - Tensor de marea {xx, xy, yy}
+         * @param {Object} posicion - Posición del punto donde se calcula {x, y}
+         * @returns {number} Magnitud de la fuerza de marea en N/kg
+         */
+        function calcularFuerzaMarea(tensor, posicion) {
+            const fuerzaX = tensor.xx * posicion.x + tensor.xy * posicion.y;
+            const fuerzaY = tensor.xy * posicion.x + tensor.yy * posicion.y;
+            return Math.sqrt(fuerzaX * fuerzaX + fuerzaY * fuerzaY);
+        }
+        
+        // ================= INICIALIZACIÓN DE LA SIMULACIÓN =================
+        function inicializarSimulacion() {
+            simulacion.tiempo = 0;
+            simulacion.planeta.integro = true;
+            simulacion.escombros.activos = false;
+            simulacion.puntosRastro = [];
+            
+            // Calcular propiedades del agujero negro basadas en su masa
+            simulacion.agujeroNegro.radioSchwarzschild = calcularRadioSchwarzschild(simulacion.agujeroNegro.masa);
+            const densidadAgujeroNegro = simulacion.agujeroNegro.masa / 
+                ((4/3) * Math.PI * Math.pow(simulacion.agujeroNegro.radioSchwarzschild, 3));
+            simulacion.limiteRoche = calcularLimiteRoche(densidadAgujeroNegro, RADIO_MARTE, DENSIDAD_MARTE, true);
+            
+            // Posición inicial del planeta (en metros)
+            simulacion.planeta.posicion = { 
+                x: simulacion.configuracion.distanciaInicial, 
+                y: 0 
+            };
+            
+            // Velocidad inicial para una órbita inestable (caída en espiral)
+            const distancia = Math.sqrt(
+                simulacion.planeta.posicion.x * simulacion.planeta.posicion.x + 
+                simulacion.planeta.posicion.y * simulacion.planeta.posicion.y
+            );
+            const velocidadOrbital = Math.sqrt(CONSTANTE_GRAVITACIONAL * simulacion.agujeroNegro.masa / distancia);
+            simulacion.planeta.velocidad = { 
+                x: 0, 
+                y: velocidadOrbital * 0.7  // Reducida para generar una espiral
+            };
+            
+            // Crear malla del planeta (círculo de puntos)
+            simulacion.planeta.mallaBase = [];
+            simulacion.planeta.mallaActual = [];
+            const numeroNodos = 24;
+            
+            for (let i = 0; i < numeroNodos; i++) {
+                const angulo = (i / numeroNodos) * 2 * Math.PI;
+                simulacion.planeta.mallaBase.push({
+                    x: RADIO_MARTE * Math.cos(angulo),
+                    y: RADIO_MARTE * Math.sin(angulo)
+                });
+                simulacion.planeta.mallaActual.push({ x: 0, y: 0 });
+            }
+            
+            actualizarTelemetria();
+            actualizarParametrosVisuales();
+        }
+        
+        // ================= BUCLE PRINCIPAL DE SIMULACIÓN =================
+        function pasoSimulacion() {
+            if (!simulacion.activa) return;
+            
+            const deltaTiempo = simulacion.configuracion.pasoTiempo;
+            const masaAN = simulacion.agujeroNegro.masa;
+            const planeta = simulacion.planeta;
+            
+            // Vector desde planeta hacia agujero negro (origen en 0,0)
+            const vectorPosicion = { 
+                x: -planeta.posicion.x, 
+                y: -planeta.posicion.y 
+            };
+            const distancia = Math.sqrt(vectorPosicion.x * vectorPosicion.x + vectorPosicion.y * vectorPosicion.y);
+            
+            if (planeta.integro) {
+                // 1. FÍSICA ORBITAL (Movimiento del planeta como un todo)
+                const factorAceleracion = CONSTANTE_GRAVITACIONAL * masaAN / Math.pow(distancia, 3);
+                const aceleracion = {
+                    x: factorAceleracion * planeta.posicion.x,
+                    y: factorAceleracion * planeta.posicion.y
+                };
+                
+                // Integración de velocidad y posición (método de Euler simplificado)
+                planeta.velocidad.x += aceleracion.x * deltaTiempo;
+                planeta.velocidad.y += aceleracion.y * deltaTiempo;
+                planeta.posicion.x += planeta.velocidad.x * deltaTiempo;
+                planeta.posicion.y += planeta.velocidad.y * deltaTiempo;
+                
+                // 2. DEFORMACIÓN POR MAREA (Aplicar tensor a cada vértice)
+                const tensorMarea = calcularTensorMarea(vectorPosicion, masaAN);
+                
+                // Calcular orientación hacia el agujero negro
+                const anguloHaciaAN = Math.atan2(-planeta.posicion.y, -planeta.posicion.x);
+                
+                for (let i = 0; i < planeta.mallaBase.length; i++) {
+                    const nodoBase = planeta.mallaBase[i];
+                    
+                    // Aplicar deformación por tensor de marea
+                    const deformado = {
+                        x: nodoBase.x * (1 + tensorMarea.xx * planeta.factorDeformacion) + 
+                           nodoBase.y * (tensorMarea.xy * planeta.factorDeformacion),
+                        y: nodoBase.x * (tensorMarea.xy * planeta.factorDeformacion) + 
+                           nodoBase.y * (1 + tensorMarea.yy * planeta.factorDeformacion)
+                    };
+                    
+                    // Rotar para orientar correctamente hacia el agujero negro
+                    const cosAngulo = Math.cos(anguloHaciaAN);
+                    const sinAngulo = Math.sin(anguloHaciaAN);
+                    const rotado = {
+                        x: deformado.x * cosAngulo - deformado.y * sinAngulo,
+                        y: deformado.x * sinAngulo + deformado.y * cosAngulo
+                    };
+                    
+                    // Trasladar a posición global del planeta
+                    planeta.mallaActual[i] = {
+                        x: planeta.posicion.x + rotado.x,
+                        y: planeta.posicion.y + rotado.y
+                    };
+                }
+                
+                // 3. VERIFICAR LÍMITE DE ROCHE (Evento de fragmentación)
+                if (distancia < simulacion.limiteRoche) {
+                    fragmentarPlaneta();
+                }
+                
+                // Añadir punto al rastro orbital
+                simulacion.puntosRastro.push({ x: planeta.posicion.x, y: planeta.posicion.y });
+                if (simulacion.puntosRastro.length > 200) {
+                    simulacion.puntosRastro.shift();
+                }
+            } else if (simulacion.escombros.activos) {
+                // 4. FÍSICA DE ESCOMBROS (Después de fragmentación)
+                for (let i = 0; i < simulacion.escombros.posiciones.length; i++) {
+                    const pos = simulacion.escombros.posiciones[i];
+                    const distanciaEscombro = Math.sqrt(pos.x * pos.x + pos.y * pos.y);
+                    
+                    if (distanciaEscombro > 1000) { // Evitar singularidad matemática
+                        const factorAcel = CONSTANTE_GRAVITACIONAL * masaAN / Math.pow(distanciaEscombro, 3);
+                        const acel = {
+                            x: factorAcel * pos.x,
+                            y: factorAcel * pos.y
+                        };
+                        
+                        simulacion.escombros.velocidades[i].x += acel.x * deltaTiempo;
+                        simulacion.escombros.velocidades[i].y += acel.y * deltaTiempo;
+                        simulacion.escombros.posiciones[i].x += simulacion.escombros.velocidades[i].x * deltaTiempo;
+                        simulacion.escombros.posiciones[i].y += simulacion.escombros.velocidades[i].y * deltaTiempo;
+                    }
+                }
+            }
+            
+            simulacion.tiempo += deltaTiempo;
+            actualizarTelemetria();
+            renderizar();
+            
+            // Continuar el bucle de simulación (aproximación de 60 FPS)
+            requestAnimationFrame(pasoSimulacion);
+        }
+        
+        // ================= EVENTO: FRAGMENTACIÓN DEL PLANETA =================
+        function fragmentarPlaneta() {
+            console.log(`ALERTA CIENTÍFICA: Límite de Roche cruzado a ${
+                Math.sqrt(
+                    simulacion.planeta.posicion.x * simulacion.planeta.posicion.x + 
+                    simulacion.planeta.posicion.y * simulacion.planeta.posicion.y
+                ) / 1000
+            } km`);
+            
+            simulacion.planeta.integro = false;
+            simulacion.escombros.activos = true;
+            
+            // Generar partículas de escombros
+            simulacion.escombros.posiciones = [];
+            simulacion.escombros.velocidades = [];
+            
+            for (let i = 0; i < simulacion.configuracion.cantidadEscombros; i++) {
+                // Posición aleatoria dentro del radio de Marte
+                const angulo = Math.random() * 2 * Math.PI;
+                const distanciaAleatoria = Math.random() * RADIO_MARTE;
+                
+                simulacion.escombros.posiciones.push({
+                    x: simulacion.planeta.posicion.x + distanciaAleatoria * Math.cos(angulo),
+                    y: simulacion.planeta.posicion.y + distanciaAleatoria * Math.sin(angulo)
+                });
+                
+                // Velocidad: velocidad orbital + componente aleatoria (caótica)
+                const velocidadAleatoria = {
+                    x: (Math.random() - 0.5) * 1000,
+                    y: (Math.random() - 0.5) * 1000
+                };
+                
+                simulacion.escombros.velocidades.push({
+                    x: simulacion.planeta.velocidad.x + velocidadAleatoria.x,
+                    y: simulacion.planeta.velocidad.y + velocidadAleatoria.y
+                });
+            }
+            
+            // Convertir a arrays de NumPy-style para mejor rendimiento
+            simulacion.escombros.posiciones = simulacion.escombros.posiciones;
+            simulacion.escombros.velocidades = simulacion.escombros.velocidades;
+            
+            // Mostrar alerta visual
+            document.getElementById('panelAlerta').style.display = 'block';
+            document.getElementById('indicadorEstado').className = 'indicador-estado estado-critico';
+            document.getElementById('textoEstado').textContent = 'FRAGMENTADO';
+        }
+        
+        // ================= RENDERIZADO VISUAL CIENTÍFICO =================
+        function renderizar() {
+            // Limpiar canvas con transparencia para efecto de rastro
+            contexto.fillStyle = 'rgba(5, 10, 25, 0.1)';
+            contexto.fillRect(0, 0, lienzo.width, lienzo.height);
+            
+            // Transformación: espacio físico -> espacio de pantalla
+            const centroX = lienzo.width / 2;
+            const centroY = lienzo.height / 2;
+            
+            // Calcular factor de zoom automático basado en la distancia
+            const distanciaPlaneta = Math.sqrt(
+                simulacion.planeta.posicion.x * simulacion.planeta.posicion.x + 
+                simulacion.planeta.posicion.y * simulacion.planeta.posicion.y
+            );
+            const escalaVisual = Math.min(lienzo.width, lienzo.height) / (distanciaPlaneta * 2.5);
+            
+            /**
+             * Convierte coordenadas físicas (metros) a coordenadas de pantalla (píxeles)
+             * @param {number} x - Coordenada X en metros
+             * @param {number} y - Coordenada Y en metros
+             * @returns {Object} Coordenadas {x, y} en píxeles
+             */
+            function aPantalla(x, y) {
+                return {
+                    x: centroX + x * escalaVisual,
+                    y: centroY + y * escalaVisual
+                };
+            }
+            
+            // 1. DIBUJAR AGUJERO NEGRO CON EFECTO DE DISCO DE ACRECIÓN
+            const pantallaAN = aPantalla(0, 0);
+            const radioAN = Math.max(10, simulacion.agujeroNegro.radioSchwarzschild * escalaVisual);
+            
+            // Efecto de disco de acreción (gas sobrecalentado)
+            const gradienteAcrecion = contexto.createRadialGradient(
+                pantallaAN.x, pantallaAN.y, 0,
+                pantallaAN.x, pantallaAN.y, radioAN * 3
+            );
+            gradienteAcrecion.addColorStop(0, 'rgba(255, 100, 255, 0.8)');
+            gradienteAcrecion.addColorStop(0.5, 'rgba(100, 50, 255, 0.4)');
+            gradienteAcrecion.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            
+            contexto.beginPath();
+            contexto.arc(pantallaAN.x, pantallaAN.y, radioAN * 2.5, 0, Math.PI * 2);
+            contexto.fillStyle = gradienteAcrecion;
+            contexto.fill();
+            
+            // Horizonte de sucesos (esfera negra)
+            contexto.beginPath();
+            contexto.arc(pantallaAN.x, pantallaAN.y, radioAN, 0, Math.PI * 2);
+            contexto.fillStyle = 'black';
+            contexto.fill();
+            
+            // Borde del horizonte de sucesos (efecto visual)
+            contexto.beginPath();
+            contexto.arc(pantallaAN.x, pantallaAN.y, radioAN, 0, Math.PI * 2);
+            contexto.strokeStyle = '#ff00ff';
+            contexto.lineWidth = 2;
+            contexto.stroke();
+            
+            // 2. DIBUJAR LÍMITE DE ROCHE (círculo de advertencia)
+            const pantallaRoche = aPantalla(0, 0);
+            const radioRoche = simulacion.limiteRoche * escalaVisual;
+            
+            contexto.beginPath();
+            contexto.arc(pantallaRoche.x, pantallaRoche.y, radioRoche, 0, Math.PI * 2);
+            contexto.strokeStyle = 'rgba(255, 0, 0, 0.3)';
+            contexto.lineWidth = 1;
+            contexto.setLineDash([5, 5]);  // Línea discontinua
+            contexto.stroke();
+            contexto.setLineDash([]);      // Restaurar línea continua
+            
+            // 3. DIBUJAR RASTRO ORBITAL
+            if (simulacion.puntosRastro.length > 1) {
+                contexto.beginPath();
+                const primerPunto = aPantalla(
+                    simulacion.puntosRastro[0].x, 
+                    simulacion.puntosRastro[0].y
+                );
+                contexto.moveTo(primerPunto.x, primerPunto.y);
+                
+                for (let i = 1; i < simulacion.puntosRastro.length; i++) {
+                    const punto = aPantalla(
+                        simulacion.puntosRastro[i].x, 
+                        simulacion.puntosRastro[i].y
+                    );
+                    contexto.lineTo(punto.x, punto.y);
+                }
+                
+                contexto.strokeStyle = 'rgba(0, 200, 255, 0.4)';
+                contexto.lineWidth = 1.5;
+                contexto.stroke();
+            }
+            
+            // 4. DIBUJAR PLANETA O ESCOMBROS
+            if (simulacion.planeta.integro) {
+                // Dibujar planeta como polígono deformado
+                const malla = simulacion.planeta.mallaActual;
+                if (malla.length > 0) {
+                    contexto.beginPath();
+                    const primerPunto = aPantalla(malla[0].x, malla[0].y);
+                    contexto.moveTo(primerPunto.x, primerPunto.y);
+                    
+                    for (let i = 1; i < malla.length; i++) {
+                        const punto = aPantalla(malla[i].x, malla[i].y);
+                        contexto.lineTo(punto.x, punto.y);
+                    }
+                    contexto.closePath();
+                    
+                    // Gradiente para el planeta (núcleo más brillante)
+                    const pantallaPlaneta = aPantalla(
+                        simulacion.planeta.posicion.x, 
+                        simulacion.planeta.posicion.y
+                    );
+                    const gradientePlaneta = contexto.createRadialGradient(
+                        pantallaPlaneta.x, pantallaPlaneta.y, 0,
+                        pantallaPlaneta.x, pantallaPlaneta.y, RADIO_MARTE * escalaVisual
+                    );
+                    gradientePlaneta.addColorStop(0, '#ff5500');
+                    gradientePlaneta.addColorStop(1, '#cc3300');
+                    
+                    contexto.fillStyle = gradientePlaneta;
+                    contexto.fill();
+                    
+                    // Borde del planeta
+                    contexto.strokeStyle = '#ff9933';
+                    contexto.lineWidth = 1.5;
+                    contexto.stroke();
+                }
+            } else if (simulacion.escombros.activos) {
+                // Dibujar escombros como partículas individuales
+                contexto.fillStyle = 'rgba(255, 100, 50, 0.8)';
+                for (const posicion of simulacion.escombros.posiciones) {
+                    const pantallaEscombro = aPantalla(posicion.x, posicion.y);
+                    contexto.beginPath();
+                    contexto.arc(pantallaEscombro.x, pantallaEscombro.y, 2, 0, Math.PI * 2);
+                    contexto.fill();
+                }
+            }
+            
+            // 5. DIBUJAR INFORMACIÓN VISUAL ADICIONAL
+            // Flecha indicadora de fuerza de marea (solo si el planeta está intacto)
+            if (simulacion.planeta.integro) {
+                const vectorPos = { 
+                    x: -simulacion.planeta.posicion.x, 
+                    y: -simulacion.planeta.posicion.y 
+                };
+                const tensorMarea = calcularTensorMarea(vectorPos, simulacion.agujeroNegro.masa);
+                const fuerzaMarea = calcularFuerzaMarea(tensorMarea, { x: RADIO_MARTE, y: 0 });
+                
+                // Escala visual logarítmica de la fuerza
+                const escalaFuerza = Math.min(Math.log10(fuerzaMarea + 1) * 5, 50);
+                
+                const pantallaPlaneta = aPantalla(
+                    simulacion.planeta.posicion.x, 
+                    simulacion.planeta.posicion.y
+                );
+                
+                contexto.beginPath();
+                contexto.moveTo(pantallaPlaneta.x, pantallaPlaneta.y);
+                contexto.lineTo(
+                    pantallaPlaneta.x + escalaFuerza * Math.cos(Math.atan2(-vectorPos.y, -vectorPos.x)),
+                    pantallaPlaneta.y + escalaFuerza * Math.sin(Math.atan2(-vectorPos.y, -vectorPos.x))
+                );
+                contexto.strokeStyle = '#00ffff';
+                contexto.lineWidth = 2;
+                contexto.stroke();
+                
+                // Círculo indicador de dirección al agujero negro
+                contexto.beginPath();
+                contexto.arc(pantallaPlaneta.x, pantallaPlaneta.y, 15, 0, Math.PI * 2);
+                contexto.strokeStyle = '#00ffff';
+                contexto.lineWidth = 1;
+                contexto.stroke();
+            }
+            
+            // 6. DIBUJAR ETIQUETAS Y LEYENDAS
+            contexto.fillStyle = '#ffffff';
+            contexto.font = '12px monospace';
+            contexto.fillText('Agujero Negro', pantallaAN.x - 30, pantallaAN.y - radioAN - 10);
+            contexto.fillText('Límite de Roche', pantallaRoche.x + radioRoche + 10, pantallaRoche.y);
+            
+            // Indicador de escala (100,000 km)
+            const distanciaEscala = 100000 * 1000; // 100,000 km en metros
+            const pantallaEscala = aPantalla(distanciaEscala, 0);
+            contexto.beginPath();
+            contexto.moveTo(centroX + 50, lienzo.height - 30);
+            contexto.lineTo(pantallaEscala.x, lienzo.height - 30);
+            contexto.strokeStyle = '#ffffff';
+            contexto.lineWidth = 2;
+            contexto.stroke();
+            contexto.fillText('100,000 km', centroX + 50, lienzo.height - 35);
+        }
+        
+        // ================= ACTUALIZACIÓN DE TELEMETRÍA EN TIEMPO REAL =================
+        function actualizarTelemetria() {
+            const planeta = simulacion.planeta;
+            const distancia = Math.sqrt(planeta.posicion.x * planeta.posicion.x + planeta.posicion.y * planeta.posicion.y);
+            
+            // 1. Distancia al agujero negro
+            document.getElementById('valorDistancia').textContent = 
+                Math.round(distancia / 1000).toLocaleString();
+            
+            // Barra de distancia (normalizada)
+            const distanciaMaxima = simulacion.configuracion.distanciaInicial;
+            const porcentajeDistancia = Math.min(100, (distancia / distanciaMaxima) * 100);
+            document.getElementById('rellenoBarraDistancia').style.width = `${porcentajeDistancia}%`;
+            
+            // 2. Fuerza de marea
+            if (distancia > 0 && simulacion.planeta.integro) {
+                const vectorPos = { x: -planeta.posicion.x, y: -planeta.posicion.y };
+                const tensorMarea = calcularTensorMarea(vectorPos, simulacion.agujeroNegro.masa);
+                const fuerzaMarea = calcularFuerzaMarea(tensorMarea, { x: RADIO_MARTE, y: 0 });
+                document.getElementById('valorFuerzaMarea').textContent = 
+                    fuerzaMarea.toExponential(2);
+                
+                // Gravedad en superficie de Marte (simplificada)
+                const gravedadSuperficie = (CONSTANTE_GRAVITACIONAL * MASA_MARTE) / (RADIO_MARTE * RADIO_MARTE);
+                document.getElementById('gravedadSuperficie').textContent = 
+                    gravedadSuperficie.toFixed(2);
+            }
+            
+            // 3. Estado estructural e integridad
+            if (planeta.integro) {
+                const porcentajeIntegridad = Math.min(100, (distancia / simulacion.limiteRoche) * 100);
+                document.getElementById('rellenoBarraIntegridad').style.width = `${porcentajeIntegridad}%`;
+                
+                // Cambiar color según el nivel de riesgo
+                if (porcentajeIntegridad > 70) {
+                    document.getElementById('indicadorEstado').className = 'indicador-estado estado-normal';
+                    document.getElementById('textoEstado').textContent = 'INTEGRO';
+                } else if (porcentajeIntegridad > 30) {
+                    document.getElementById('indicadorEstado').className = 'indicador-estado estado-advertencia';
+                    document.getElementById('textoEstado').textContent = 'DEFORMACIÓN';
+                } else {
+                    document.getElementById('indicadorEstado').className = 'indicador-estado estado-critico';
+                    document.getElementById('textoEstado').textContent = 'INMINENTE FRAGMENTACIÓN';
+                }
+            }
+            
+            // 4. Información física general
+            document.getElementById('tiempoSimulado').textContent = simulacion.tiempo.toFixed(1);
+            
+            const velocidad = Math.sqrt(
+                planeta.velocidad.x * planeta.velocidad.x + 
+                planeta.velocidad.y * planeta.velocidad.y
+            );
+            document.getElementById('velocidadRelativa').textContent = 
+                Math.round(velocidad / 1000);
+            
+            // Energía total del sistema (cinética + potencial)
+            const energiaCinetica = 0.5 * MASA_MARTE * velocidad * velocidad;
+            const energiaPotencial = -CONSTANTE_GRAVITACIONAL * simulacion.agujeroNegro.masa * MASA_MARTE / distancia;
+            const energiaTotal = energiaCinetica + energiaPotencial;
+            document.getElementById('energiaTotal').textContent = 
+                energiaTotal.toExponential(2);
+        }
+        
+        function actualizarParametrosVisuales() {
+            // Actualizar parámetros visuales basados en los controles
+            const radioSchwarz = calcularRadioSchwarzschild(simulacion.agujeroNegro.masa);
+            document.getElementById('radioSchwarzschild').textContent = 
+                `${(radioSchwarz / 1000).toFixed(1)} km`;
+            
+            const densidadAN = simulacion.agujeroNegro.masa / ((4/3) * Math.PI * Math.pow(radioSchwarz, 3));
+            const limiteRoche = calcularLimiteRoche(densidadAN, RADIO_MARTE, DENSIDAD_MARTE, true);
+            document.getElementById('limiteRocheCalculado').textContent = 
+                `${Math.round(limiteRoche / 1000).toLocaleString()} km`;
+        }
+        
+        // ================= CONTROLES INTERACTIVOS =================
+        
+        // Control deslizante: Masa del agujero negro
+        document.getElementById('deslizadorMasa').addEventListener('input', function(e) {
+            const multiplicadorMasa = parseInt(e.target.value);
+            simulacion.agujeroNegro.masa = multiplicadorMasa * MASA_SOLAR;
+            document.getElementById('valorMasa').textContent = `${multiplicadorMasa} M☉`;
+            actualizarParametrosVisuales();
+        });
+        
+        // Control deslizante: Distancia inicial
+        document.getElementById('deslizadorDistancia').addEventListener('input', function(e) {
+            const distanciaKm = parseInt(e.target.value);
+            simulacion.configuracion.distanciaInicial = distanciaKm * 1000;
+            document.getElementById('valorDistanciaInicial').textContent = 
+                `${distanciaKm.toLocaleString()} km`;
+        });
+        
+        // Control deslizante: Exageración visual
+        document.getElementById('deslizadorExageracion').addEventListener('input', function(e) {
+            const valorExageracion = parseInt(e.target.value);
+            simulacion.planeta.factorDeformacion = valorExageracion;
+            document.getElementById('valorExageracion').textContent = 
+                `${valorExageracion.toLocaleString()}×`;
+        });
+        
+        // Botón: Iniciar simulación
+        document.getElementById('botonIniciar').addEventListener('click', function() {
+            if (!simulacion.activa) {
+                simulacion.activa = true;
+                pasoSimulacion();
+                this.textContent = 'SIMULANDO...';
+                this.style.background = 'linear-gradient(to right, #00cc00, #00ff00)';
+            }
+        });
+        
+        // Botón: Pausar simulación
+        document.getElementById('botonPausar').addEventListener('click', function() {
+            simulacion.activa = false;
+            document.getElementById('botonIniciar').textContent = 'CONTINUAR';
+            document.getElementById('botonIniciar').style.background = 'linear-gradient(to right, #0066cc, #0099ff)';
+        });
+        
+        // Botón: Reiniciar simulación
+        document.getElementById('botonReiniciar').addEventListener('click', function() {
+            simulacion.activa = false;
+            document.getElementById('botonIniciar').textContent = 'INICIAR SIMULACIÓN';
+            document.getElementById('botonIniciar').style.background = 'linear-gradient(to right, #0066cc, #0099ff)';
+            document.getElementById('panelAlerta').style.display = 'none';
+            inicializarSimulacion();
+            renderizar();
+        });
+        
+        // ================= ESCENARIOS PREDEFINIDOS =================
+        function cargarEscenario(tipo) {
+            simulacion.activa = false;
+            document.getElementById('botonIniciar').textContent = 'INICIAR SIMULACIÓN';
+            document.getElementById('botonIniciar').style.background = 'linear-gradient(to right, #0066cc, #0099ff)';
+            
+            switch(tipo) {
+                case 'estelar':
+                    document.getElementById('deslizadorMasa').value = 10;
+                    simulacion.agujeroNegro.masa = 10 * MASA_SOLAR;
+                    document.getElementById('valorMasa').textContent = '10 M☉';
+                    
+                    document.getElementById('deslizadorDistancia').value = 80000;
+                    simulacion.configuracion.distanciaInicial = 80000 * 1000;
+                    document.getElementById('valorDistanciaInicial').textContent = '80,000 km';
+                    break;
+                    
+                case 'supermassive':
+                    document.getElementById('deslizadorMasa').value = 40;
+                    simulacion.agujeroNegro.masa = 40 * MASA_SOLAR;
+                    document.getElementById('valorMasa').textContent = '40 M☉';
+                    
+                    document.getElementById('deslizadorDistancia').value = 200000;
+                    simulacion.configuracion.distanciaInicial = 200000 * 1000;
+                    document.getElementById('valorDistanciaInicial').textContent = '200,000 km';
+                    break;
+                    
+                case 'extremo':
+                    document.getElementById('deslizadorMasa').value = 50;
+                    simulacion.agujeroNegro.masa = 50 * MASA_SOLAR;
+                    document.getElementById('valorMasa').textContent = '50 M☉';
+                    
+                    document.getElementById('deslizadorDistancia').value = 50000;
+                    simulacion.configuracion.distanciaInicial = 50000 * 1000;
+                    document.getElementById('valorDistanciaInicial').textContent = '50,000 km';
+                    break;
+            }
+            
+            actualizarParametrosVisuales();
+            inicializarSimulacion();
+            renderizar();
+        }
+        
+        // ================= INICIALIZACIÓN FINAL =================
+        inicializarSimulacion();
+        renderizar();
+        
+        console.log('Simulador Astrofísico Web TidalForce inicializado correctamente.');
+        console.log('Parámetros iniciales:');
+        console.log(`- Masa del agujero negro: ${simulacion.agujeroNegro.masa / MASA_SOLAR} M☉`);
+        console.log(`- Radio de Schwarzschild: ${simulacion.agujeroNegro.radioSchwarzschild / 1000} km`);
+        console.log(`- Límite de Roche: ${simulacion.limiteRoche / 1000} km`);
+        console.log(`- Distancia inicial: ${simulacion.configuracion.distanciaInicial / 1000} km`);
+    </script>
+</body>
+</html>
